@@ -2,10 +2,19 @@
 
 ## Run a free API trial in one line
 
+**No installation needed:** [Run your first signed lookup in the browser](https://agent-credit-bureau-v3.onrender.com/?src=github-quickstart). Select **무료 키 발급하고 첫 조회** (get a free key and run the first lookup). No account or card; the free checks use synthetic benchmarks.
+
 With Python 3.10+, pip and Git installed:
 
 ```sh
 python -m pip install git+https://github.com/saka20130026-oss/agent-verification-api-quickstart.git && python -m acb_trial
+```
+
+Using Windows PowerShell 5.1, which does not support `&&`? Run these two commands in order:
+
+```powershell
+python -m pip install git+https://github.com/saka20130026-oss/agent-verification-api-quickstart.git
+python -m acb_trial
 ```
 
 This issues a free key and runs one lookup on a controlled synthetic benchmark. It prints the score, evidence count, signature presence, and remaining free lookups. Nothing is purchased. The command does not display or store the issued key. To run checks with a reusable key, copy it from the developer portal and pass it through the `ACB_TRIAL_KEY` environment variable. Once installed, you can also run `acb-trial`.
