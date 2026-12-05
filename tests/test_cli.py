@@ -74,10 +74,13 @@ class InstalledEntryPoints(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("daily trial limit", r.stderr)
 
-    def test_checkout_shows_polar_url_not_claim(self):
+    def test_checkout_starts_new_portal_flow_and_does_not_show_claim(self):
         r = self.invoke("expired")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("https://checkout.polar.sh/checkout/test-session", r.stderr)
+        self.assertIn("https://agent-credit-bureau-v3.onrender.com/portal", r.stderr)
+        self.assertIn("start a new checkout", r.stderr)
+        self.assertIn("claim your paid API key", r.stderr)
+        self.assertNotIn("checkout.polar.sh/checkout/test-session", r.stdout + r.stderr)
         self.assertNotIn("never-print-this", r.stdout + r.stderr)
 
     def test_checkout_rejects_userinfo_and_nonpolar_host(self):
