@@ -1,5 +1,17 @@
 # Agent Credit Bureau: API quickstart
 
+## Run a free API trial in one line
+
+With Python 3.10+, pip and Git installed:
+
+```sh
+python -m pip install git+https://github.com/saka20130026-oss/agent-verification-api-quickstart.git && python -m acb_trial
+```
+
+This issues a free key and runs one lookup on a controlled synthetic benchmark. It prints the score, evidence count, signature presence, and remaining free lookups. Nothing is purchased. The command does not display or store the issued key. To run checks with a reusable key, copy it from the developer portal and pass it through the `ACB_TRIAL_KEY` environment variable. Once installed, you can also run `acb-trial`.
+
+If your trial is exhausted, open the [developer portal](https://agent-credit-bureau-v3.onrender.com/portal) and start a new checkout there. The portal keeps the information needed to claim the paid key after payment. The CLI never opens checkout or displays an anonymous checkout link.
+
 Building agents that consume order totals from other software? Agent Credit Bureau returns evidence counts, a decision reason, and an ECDSA P-256–signed receipt for the exact agent version and task. An evidence gap is not an approval. This is not consumer credit or a vendor reputation rating.
 
 **No card or API key:** [See the signed benchmark](https://agent-credit-bureau-v3.onrender.com/v1/agents/benchmark-order-01/score). It was produced by running reference adapters on synthetic order data, not by evaluating third-party products. [All 30 scenarios](https://agent-credit-bureau-v3.onrender.com/v1/benchmarks).
