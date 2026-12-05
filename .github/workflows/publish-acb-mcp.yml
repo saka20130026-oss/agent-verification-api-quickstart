@@ -1,0 +1,45 @@
+name: Publish ACB benchmark MCP v0.1.0
+"on":
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions: {}
+concurrency:
+  group: publish-acb-benchmark-mcp-v0-1-0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.repository == 'saka20130026-oss/agent-verification-api-quickstart' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && github.event.release.tag_name == 'acb-mcp-v0.1.0' &&
+      !github.event.release.prerelease))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Install verified artifact verifier
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+      - name: Verify released package and prepare publisher
+        shell: bash
+        run: |
+          set -euo pipefail
+          release=https://github.com/saka20130026-oss/agent-verification-api-quickstart/releases/download/acb-mcp-v0.1.0
+          curl -fsSL --retry 2 "$release/acb-benchmark-mcp.mcpb" -o acb-benchmark-mcp.mcpb
+          curl -fsSL --retry 2 "$release/server.json" -o server.json
+          printf '%s  %s\n' '7aa8c3030b8671c0619ce2625971d174c4f1c74d3e5cad7036966c66bd64122c' acb-benchmark-mcp.mcpb '4b40fb0df6d24d42992533750b9ee35ada59ed4e2fec01d67be76a0938548b27' server.json | sha256sum -c -
+          dist=https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21
+          bundle=mcp-publisher_linux_amd64.tar.gz
+          curl -fsSL --retry 2 "$dist/$bundle" -o "$bundle"
+          curl -fsSL --retry 2 "$dist/$bundle.sigstore.json" -o "$bundle.sigstore.json"
+          cosign verify-blob --bundle "$bundle.sigstore.json" --certificate-identity https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/v1.8.21 --certificate-oidc-issuer https://token.actions.githubusercontent.com "$bundle"
+          tar -xzf "$bundle" mcp-publisher
+          ./mcp-publisher validate server.json
+      - name: Submit read-only benchmark MCP metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
