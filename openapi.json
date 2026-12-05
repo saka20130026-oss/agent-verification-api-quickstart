@@ -152,7 +152,7 @@
       "get": {
         "operationId": "verifyAgent",
         "summary": "Get a signed verification for a registered agent version",
-        "description": "Requires a subscribed customer API key. A new verification may use one credit. Reuse the same nonce and arguments only for a retry of the same request. The result does not authorize a transaction.",
+        "description": "Requires a subscribed API key, or a trial key limited to controlled synthetic benchmarks. A new verification may use one credit. Reuse the same nonce and arguments only for a retry of the same request. The result does not authorize a transaction.",
         "parameters": [
           {
             "name": "agent_id",
@@ -211,7 +211,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Verification"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Verification"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TrialVerification"
+                    }
+                  ]
                 }
               }
             }
@@ -228,7 +235,7 @@
             }
           },
           "402": {
-            "description": "No active entitlement or remaining credits",
+            "description": "No paid entitlement or credits, or trial exhausted. A trial response can include a Polar checkout URL. Preserve checkout_id and claim_token securely and use the developer portal's guided flow unless your client implements paid-key claim.",
             "content": {
               "application/json": {
                 "schema": {
@@ -237,6 +244,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "A trial key was used outside the controlled benchmark scope."
           },
           "404": {
             "description": "Agent not registered; includes a signed insufficient-evidence result",
@@ -280,6 +290,31 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/keys/trial": {
+      "post": {
+        "operationId": "issueTrialKey",
+        "summary": "Issue a no-card, no-account three-lookup trial key",
+        "description": "Limited per connection and by daily capacity. The key expires after 24 hours and works only on controlled synthetic benchmarks.",
+        "responses": {
+          "201": {
+            "description": "Trial key issued. Keep api_key private.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialIssue"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Trial issuance disabled."
+          },
+          "429": {
+            "description": "Daily issuance limit reached (see Retry-After)."
           }
         }
       }
@@ -623,13 +658,91 @@
           }
         },
         "additionalProperties": true
+      },
+      "TrialIssue": {
+        "type": "object",
+        "required": [
+          "api_key",
+          "remaining_credits",
+          "expires_at",
+          "example"
+        ],
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "remaining_credits": {
+            "type": "integer",
+            "enum": [
+              3
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "example": {
+            "type": "object",
+            "required": [
+              "agent_id",
+              "agent_version",
+              "task_type"
+            ],
+            "properties": {
+              "agent_id": {
+                "type": "string",
+                "example": "benchmark-order-01"
+              },
+              "agent_version": {
+                "type": "string",
+                "example": "reference-v1"
+              },
+              "task_type": {
+                "type": "string",
+                "example": "order-total-krw"
+              }
+            }
+          }
+        }
+      },
+      "TrialVerification": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BenchmarkScore"
+          },
+          {
+            "type": "object",
+            "required": [
+              "nonce",
+              "signature_scope",
+              "remaining_credits"
+            ],
+            "properties": {
+              "nonce": {
+                "type": "string"
+              },
+              "signature_scope": {
+                "type": "string",
+                "enum": [
+                  "controlled-benchmark-trial"
+                ]
+              },
+              "remaining_credits": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2
+              }
+            }
+          }
+        ]
       }
     },
     "securitySchemes": {
       "CustomerBearer": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Customer API key issued after subscription checkout."
+        "description": "Subscribed API key for production verification, or a trial key for controlled synthetic benchmarks."
       }
     }
   }
