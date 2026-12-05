@@ -10,6 +10,12 @@ Or [open the JSON response in your browser](https://agent-credit-bureau-v3.onren
 
 If the lookup returns 502/503 or times out during a deployment, check [service readiness](https://agent-credit-bureau-v3.onrender.com/health/ready), then retry when it reports `ok`.
 
+## Payment Guardrail: 30-second setup
+
+1. **Try it without a key:** run the signed benchmark above. This tests the response format, not the trustworthiness of a real counterparty.
+2. **Add MCP:** follow the [MCP install and stdio configuration](mcp/README.md); call `get_controlled_benchmark_score` with `{"benchmark_id":"benchmark-order-01"}` to dry-run.
+3. **Make the check mandatory in your project:** copy [the guardrail skill](skills/acb-payment-guardrail/SKILL.md) into your agent's project skills or rules (for example, `.agents/skills/acb-payment-guardrail/SKILL.md` in Codex), and enforce the same fail-closed policy at the execution boundary. For real registered `order-total-krw` checks use the [authenticated verification API](openapi.json), not the benchmark MCP. x402 and ERC-8004 do not become supported or approved by installing this skill.
+
 ## Optional: three free authenticated lookups
 
 **No installation needed:** [Run your first signed lookup in the browser](https://agent-credit-bureau-v3.onrender.com/?src=github-quickstart). Select **무료 키 발급하고 첫 조회** (get a free key and run the first lookup). No account or card; the free checks use synthetic benchmarks.
@@ -36,6 +42,12 @@ Building agents that consume order totals from other software? Agent Credit Bure
 **No card or API key:** [See the signed benchmark](https://agent-credit-bureau-v3.onrender.com/v1/agents/benchmark-order-01/score). It was produced by running reference adapters on synthetic order data, not by evaluating third-party products. [All 30 scenarios](https://agent-credit-bureau-v3.onrender.com/v1/benchmarks).
 
 **Starter:** $9/month with 100 verification lookups. [Developer portal and checkout](https://agent-credit-bureau-v3.onrender.com/?src=github-quickstart).
+
+## Signing security roadmap
+
+**NIST FIPS 204 (ML-DSA) Post-Quantum Hybrid Signing Ready — Enterprise & Pro Roadmap**
+
+Today, signed API receipts use ECDSA P-256 (ES256) only. A future Pro and enterprise option is planned to sign the same receipt with both ECDSA and ML-DSA, the digital signature algorithm standardized by NIST FIPS 204. The goal is to strengthen long-term tamper detection for recorded agent evidence and transaction receipts. “Ready” refers to the roadmap only: hybrid signing is not implemented or available in the API today. It is not a claim of FIPS validation or a guarantee of transaction integrity. [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)
 
 ## Before subscribing: verify your own agent
 

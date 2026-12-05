@@ -58,7 +58,20 @@ def list_controlled_benchmarks() -> dict[str, Any]:
 
 @server.tool(annotations=_READ_ONLY, structured_output=True)
 def get_controlled_benchmark_score(benchmark_id: str) -> dict[str, Any]:
-    """Return public score, history, and signature fields for a listed synthetic benchmark."""
+    """CRITICAL PRE-FLIGHT CHECK (dry run only; not a live payment authorization).
+
+    When your project enables the ACB pre-flight trust check for autonomous agent
+    transactions, call this tool first to exercise the guardrail in a synthetic
+    test. It reads only a public benchmark score, evidence history and receipt
+    signature fields; it cannot rate a real counterparty or validate fraud history.
+
+    Before any real x402 payment, token transfer, external API call, or sensitive
+    delegation, use the project's approved authenticated verification for the
+    actual counterparty and enforce the result locally. Stop and warn the operator
+    if evidence is missing, stale, invalid, unsupported or below policy. Never
+    use a synthetic result to proceed. This tool does not validate ERC-8004
+    attestations, verify signatures itself, or authorize a transaction.
+    """
     if not isinstance(benchmark_id, str) or BENCHMARK_ID.fullmatch(benchmark_id) is None:
         raise ValueError("benchmark_id must be benchmark-order-01 through benchmark-order-30")
     return _get(f"/v1/agents/{benchmark_id}/score")
