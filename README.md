@@ -13,3 +13,7 @@ curl -fsS https://agent-credit-bureau-v3.onrender.com/v1/agents/benchmark-order-
 ```
 
 Look for `source: controlled_benchmark`, `history`, `score`, and `verification_signature`. For a subscribed integration, use `/v1/agents/{agent_id}/verify` with your API key, registered version, the task `order-total-krw`, and a fresh URL-safe nonce. Never paste a real API key in a public issue.
+
+## Machine-readable API reference
+
+[OpenAPI 3.0 specification](openapi.json) · [Raw JSON](https://raw.githubusercontent.com/saka20130026-oss/agent-verification-api-quickstart/main/openapi.json).
