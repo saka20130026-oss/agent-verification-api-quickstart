@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "acb-benchmark-mcp"
+version = "0.1.0"
+description = "Read-only MCP server for Agent Credit Bureau controlled benchmark evidence"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.29,<2"]
+classifiers = ["Development Status :: 3 - Alpha"]
+
+[project.scripts]
+acb-benchmark-mcp = "acb_benchmark_mcp.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
