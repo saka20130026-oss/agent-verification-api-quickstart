@@ -6,7 +6,7 @@ import re
 import secrets
 import sys
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ORIGIN = "https://agent-credit-bureau-v3.onrender.com"
@@ -29,20 +29,6 @@ class _NoRedirect(HTTPRedirectHandler):
 
 class TrialError(RuntimeError):
     """A message safe to show to an end user."""
-
-
-def _checkout_url(value):
-    if not isinstance(value, str) or len(value) > 1000 or any(ord(c) < 33 or ord(c) > 126 for c in value):
-        return None
-    try:
-        url = urlsplit(value)
-        host = url.hostname or ""
-        if (url.scheme != "https" or url.netloc != host or not url.path.startswith("/")
-                or (host != "polar.sh" and not host.endswith(".polar.sh"))):
-            return None
-    except ValueError:
-        return None
-    return url.geturl()
 
 
 def _read_payload(response):
@@ -72,15 +58,12 @@ def _request(method, path, token=None):
             if error.code == 429:
                 raise TrialError("The daily trial limit has been reached for this connection or the service. Try again later.") from None
             if error.code == 402:
-                try:
-                    payload = _read_payload(error)
-                except TrialError:
-                    payload = {}
-                url = _checkout_url(payload.get("checkout_url"))
+                # The API's anonymous checkout requires a claim handshake.
+                # Start a fresh checkout in the portal, which keeps the claim information.
                 raise TrialError(
-                    "All 3 free lookups have been used. Upgrade for 100 lookups at $9/month. "
-                    f"{'Polar checkout: ' + url + '  ' if url else ''}"
-                    f"Use the portal to complete payment and claim a paid API key: {ORIGIN}/"
+                    "All 3 free lookups have been used. To upgrade for 100 lookups at $9/month, "
+                    f"start a new checkout from the developer portal: {ORIGIN}/portal "
+                    "The portal keeps the information needed to claim your paid API key."
                 ) from None
             if error.code in (401, 403) and token:
                 raise TrialError("This trial key was rejected or expired. Use the portal to get a valid key.") from None
