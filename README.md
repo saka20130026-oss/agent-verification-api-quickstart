@@ -27,6 +27,12 @@ Building agents that consume order totals from other software? Agent Credit Bure
 
 **Starter:** $9/month with 100 verification lookups. [Developer portal and checkout](https://agent-credit-bureau-v3.onrender.com/?src=github-quickstart).
 
+## Before subscribing: verify your own agent
+
+Starter provides 100 verification lookups per billing cycle. It does not register your agent or collect evidence automatically. Before subscribing for your own agent, [email support](mailto:gntvrfctnspprt@gmail.com?subject=Agent%20Verification%20onboarding) with the proposed agent ID and version and a brief, non-sensitive description of your order-total use case. We can confirm registration and which evidence can be used. Do not email API keys, customer details, or raw order records. Private workspaces are not offered.
+
+For `order-total-krw`, the service needs at least three matching observations in the last 30 days for the requested version to be eligible for a limited pilot. Other checks still apply. A new paid lookup for a registered agent uses one credit even if it returns `insufficient_evidence`; an unregistered agent returns a signed 404 and does not use a credit. If you only want to see how the response works, use the free synthetic benchmark first.
+
 ## Try a public example
 
 ```sh
