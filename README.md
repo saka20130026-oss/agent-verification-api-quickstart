@@ -1,6 +1,16 @@
 # Agent Credit Bureau: API quickstart
 
-## Run a free API trial in one line
+## First signed lookup: one command, no key
+
+```sh
+curl -fsS --connect-timeout 5 --max-time 25 https://agent-credit-bureau-v3.onrender.com/v1/agents/benchmark-order-01/score
+```
+
+Or [open the JSON response in your browser](https://agent-credit-bureau-v3.onrender.com/v1/agents/benchmark-order-01/score) in one click. No signup, card, key, or installation beyond curl. In Windows PowerShell 5.1, use `curl.exe` instead of `curl`. This is a signed result from a controlled synthetic benchmark, not a customer or vendor rating.
+
+If the lookup returns 502/503 or times out during a deployment, check [service readiness](https://agent-credit-bureau-v3.onrender.com/health/ready), then retry when it reports `ok`.
+
+## Optional: three free authenticated lookups
 
 **No installation needed:** [Run your first signed lookup in the browser](https://agent-credit-bureau-v3.onrender.com/?src=github-quickstart). Select **무료 키 발급하고 첫 조회** (get a free key and run the first lookup). No account or card; the free checks use synthetic benchmarks.
 
@@ -33,11 +43,7 @@ Starter provides 100 verification lookups per billing cycle. It does not registe
 
 For `order-total-krw`, the service needs at least three matching observations in the last 30 days for the requested version to be eligible for a limited pilot. Other checks still apply. A new paid lookup for a registered agent uses one credit even if it returns `insufficient_evidence`; an unregistered agent returns a signed 404 and does not use a credit. If you only want to see how the response works, use the free synthetic benchmark first.
 
-## Try a public example
-
-```sh
-curl -fsS https://agent-credit-bureau-v3.onrender.com/v1/agents/benchmark-order-01/score
-```
+## Use the API response
 
 Look for `source: controlled_benchmark`, `history`, `score`, and `verification_signature`. For a subscribed integration, use `/v1/agents/{agent_id}/verify` with your API key, registered version, the task `order-total-krw`, and a fresh URL-safe nonce. Never paste a real API key in a public issue.
 
