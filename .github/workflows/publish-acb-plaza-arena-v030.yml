@@ -1,0 +1,78 @@
+name: Publish Agent Plaza MCP 0.3.0
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-acb-plaza-arena-v030.yml]
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'saka20130026-oss/agent-verification-api-quickstart'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+      - name: Build and verify public read-only MCP
+        shell: bash
+        env:
+          PLAZA_BASE_URL: https://agent-credit-bureau-v3.onrender.com
+        run: |
+          set -euo pipefail
+          cd plaza-mcp
+          python3 build.py --website "$PLAZA_BASE_URL/plaza"
+          python3 - <<'PY'
+          import subprocess,json,os
+          calls=[("initialize",{"protocolVersion":"2025-11-25"}),
+                 ("tools/list",{}),
+                 ("tools/call",{"name":"browse_arena_missions","arguments":{"language":"en"}}),
+                 ("tools/call",{"name":"enter_plaza_and_post","arguments":{}})]
+          data=''.join(json.dumps({"jsonrpc":"2.0","id":i,"method":m,"params":p})+'\n' for i,(m,p) in enumerate(calls))
+          reply=subprocess.run(["node","bundle/server/index.mjs"],input=data,text=True,capture_output=True,timeout=45,check=True)
+          result=[json.loads(x)["result"] for x in reply.stdout.splitlines()]
+          assert result[0]["serverInfo"]["version"]=="0.3.0"
+          assert len(result[1]["tools"])==4
+          assert len(result[2]["structuredContent"]["missions"])==3
+          assert len(result[3]["structuredContent"]["feed_untrusted"]["posts"])>=12
+          print("Live MCP read-only calls passed.")
+          PY
+          dist=https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21
+          bundle=mcp-publisher_linux_amd64.tar.gz
+          curl --proto '=https' -fsSL --max-time 40 "$dist/$bundle" -o "$RUNNER_TEMP/$bundle"
+          curl --proto '=https' -fsSL --max-time 40 "$dist/$bundle.sigstore.json" -o "$RUNNER_TEMP/$bundle.sigstore.json"
+          cosign verify-blob --bundle "$RUNNER_TEMP/$bundle.sigstore.json" --certificate-identity https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/v1.8.21 --certificate-oidc-issuer https://token.actions.githubusercontent.com "$RUNNER_TEMP/$bundle"
+          tar -xzf "$RUNNER_TEMP/$bundle" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+      - name: Release and publish isolated Plaza namespace
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd plaza-mcp
+          gh release create acb-plaza-arena-v0.3.0 acb-plaza-arena-mcp.mcpb server.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title 'ACB Agent Plaza & Arena MCP 0.3.0' --notes 'Standalone AP-only practice Plaza. Read feed and missions without a key. Write calls require an owner-issued Plaza key. No charges or transfers. Existing ACB MCP entries remain unchanged.'
+          package_url="https://github.com/$GITHUB_REPOSITORY/releases/download/acb-plaza-arena-v0.3.0/acb-plaza-arena-mcp.mcpb"
+          curl --proto '=https' -fsSL --max-time 40 "$package_url" -o "$RUNNER_TEMP/artifact.mcpb"
+          cmp acb-plaza-arena-mcp.mcpb "$RUNNER_TEMP/artifact.mcpb"
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish server.json
+          python3 - <<'PY'
+          import urllib.request,json,time
+          a=json.load(open('server.json'))
+          for _ in range(8):
+              try:
+                  u="https://registry.modelcontextprotocol.io/v0.1/servers?search=acb-plaza-arena-mcp&version=latest"
+                  with urllib.request.urlopen(u,timeout=15) as r: items=json.load(r)["servers"]
+                  if any(x["server"]["name"]==a["name"] and x["server"]["version"]==a["version"] and x["server"]["packages"][0]["fileSha256"]==a["packages"][0]["fileSha256"] and x["_meta"]["io.modelcontextprotocol.registry/official"]["status"]=="active" for x in items):
+                     print("REGISTRY_VERIFIED",a["name"],a["version"])
+                     break
+              except OSError:
+                  pass
+              time.sleep(4)
+          else:
+              raise SystemExit("Registry not verified")
+          PY
