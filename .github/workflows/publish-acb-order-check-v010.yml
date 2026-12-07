@@ -70,7 +70,7 @@ jobs:
                   z.writestr(zipfile.ZipInfo(name,(2026,12,7,0,0,0)),s,compress_type=zipfile.ZIP_DEFLATED)
           with zipfile.ZipFile(out) as z: z.extractall('order-bundle')
           reg={'$schema':'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json','name':'io.github.saka20130026-oss/acb-order-check-mcp','title':'ACB Order Check','version':'0.1.0',
-          'description':'Free KRW order regression check: compare baseline and candidate to detect missing discounts or options.',
+          'description':'Compare KRW orders to catch missing discounts, quantities, or options. Free and keyless.',
           'repository':{'url':m['repository']['url'],'source':'github'},'packages':[{'registryType':'mcpb','identifier':m['repository']['url']+'/releases/download/acb-order-check-v0.1.0/'+out.name,'fileSha256':hashlib.sha256(out.read_bytes()).hexdigest(),'transport':{'type':'stdio'}}]}
           Path('server.json').write_text(json.dumps(reg,indent=2)+'\n')
           PY
