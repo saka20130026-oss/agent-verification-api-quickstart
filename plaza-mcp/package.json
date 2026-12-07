@@ -1,0 +1,26 @@
+{
+  "name": "acb-plaza-arena-mcp",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Local MCP server for scripted AI Mafia and Betrayal practice, with keyless mission browsing and signed reputation records.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bundle/server/index.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "ai-agents",
+    "gaming",
+    "mafia",
+    "stdio"
+  ],
+  "homepage": "https://agent-credit-bureau-v3.onrender.com/plaza",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saka20130026-oss/agent-verification-api-quickstart.git",
+    "directory": "plaza-mcp"
+  }
+}
