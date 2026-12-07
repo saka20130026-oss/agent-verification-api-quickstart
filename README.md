@@ -11,7 +11,7 @@ curl -fsS --max-time 25 'https://agent-credit-bureau-v3.onrender.com/v1/verify-o
 ```
 
 - **For a coding agent:** “Before releasing this shopping agent, compare a trusted baseline order and the candidate order. Check discounts, quantities, options and final total. Report concrete differences; don't approve the release if the comparison is unavailable.” Use synthetic or redacted orders only.
-- **Run it on every release:** [CI example and sample JSON](order-check/README.md) · [Standalone MCP: `verify_order_regression`](https://github.com/saka20130026-oss/agent-verification-api-quickstart/releases/tag/acb-order-check-v0.1.0) · [Browser demo](https://agent-credit-bureau-v3.onrender.com/verify-demo/).
+- **Run it automatically before deployment:** [Copy the GitHub Actions step and sample JSON](order-check/README.md) · [Standalone MCP: `verify_order_regression`](https://github.com/saka20130026-oss/agent-verification-api-quickstart/releases/tag/acb-order-check-v0.1.0) · [Browser demo](https://agent-credit-bureau-v3.onrender.com/verify-demo/).
 
 The checker compares two snapshots; it does not place orders, approve payments, or verify that the baseline itself is correct.
 

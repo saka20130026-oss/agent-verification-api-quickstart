@@ -1,0 +1,23 @@
+# Copy to .github/workflows/order-release-example.yml to try it.
+# Also copy expected.json alongside that file's repository as order-check/expected.json.
+# This uses a matching example; change the candidate path to order-check/candidate.json
+# and include that fixture to reproduce a HOLD. No deployment actually happens.
+name: Checkout regression example
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check-and-simulate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check synthetic order
+        uses: saka20130026-oss/agent-verification-api-quickstart/order-check/action@707eac292e3497fdd17e4f35bb7db0faa8b91977
+        with:
+          baseline: order-check/expected.json
+          candidate: order-check/expected.json
+      - name: Simulate release
+        run: echo 'PASS was required to reach this step. No production deployment.'
