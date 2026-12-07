@@ -1,0 +1,14 @@
+{
+  "currency": "KRW",
+  "items": [
+    {
+      "line_id": "line-1",
+      "sku": "keyboard",
+      "quantity": 1,
+      "unit_price": 18000,
+      "discount_amount": 2000,
+      "options": {}
+    }
+  ],
+  "total_amount": 16000
+}

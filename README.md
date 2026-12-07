@@ -1,5 +1,9 @@
 # Agent Credit Bureau: API quickstart
 
+## Order regression: stop a release if an option disappears
+
+[Try the free, keyless one-command CI example](order-check/README.md). It compares two synthetic KRW orders and blocks deployment on a mismatch or an unavailable check. [Standalone MCP package](https://github.com/saka20130026-oss/agent-verification-api-quickstart/releases/tag/acb-order-check-v0.1.0).
+
 ## First signed lookup: one command, no key
 
 ```sh
