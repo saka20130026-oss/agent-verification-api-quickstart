@@ -1,0 +1,53 @@
+name: Order release gate QA
+on:
+  push:
+    branches: [qa/order-deployment-gate-20261207]
+permissions:
+  contents: read
+jobs:
+  practice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scenario: matching
+            candidate: order-check/expected.json
+            expected: success
+          - scenario: missing_option
+            candidate: order-check/candidate.json
+            expected: failure
+          - scenario: missing_fixture
+            candidate: order-check/does-not-exist.json
+            expected: failure
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Gate
+        id: gate
+        continue-on-error: true
+        uses: ./order-check/action
+        with:
+          baseline: order-check/expected.json
+          candidate: ${{ matrix.candidate }}
+      - name: Simulate deploy only after PASS
+        id: deploy
+        if: steps.gate.outcome == 'success'
+        run: echo 'Simulated deployment allowed. No real deployment.'
+      - name: Verify gate and downstream decision
+        if: always()
+        shell: bash
+        env:
+          GATE: ${{ steps.gate.outcome }}
+          EXPECTED: ${{ matrix.expected }}
+          DEPLOY: ${{ steps.deploy.outcome }}
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          test "$GATE" = "$EXPECTED"
+          case "$SCENARIO" in
+            matching) test "$DEPLOY" = success ;;
+            missing_option) test "$DEPLOY" = skipped ;;
+            missing_fixture) test "$DEPLOY" = skipped ;;
+          esac

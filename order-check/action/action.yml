@@ -1,0 +1,18 @@
+name: ACB order release gate
+description: Compare two synthetic KRW order snapshots before releasing a commerce agent.
+inputs:
+  baseline:
+    description: Relative path to the independent synthetic baseline JSON in this repository.
+    required: true
+  candidate:
+    description: Relative path to the synthetic JSON emitted by the candidate version.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Compare synthetic checkout orders
+      shell: bash
+      env:
+        ACB_BASELINE_PATH: ${{ inputs.baseline }}
+        ACB_CANDIDATE_PATH: ${{ inputs.candidate }}
+      run: python3 -I "$GITHUB_ACTION_PATH/run_gate.py" "$ACB_BASELINE_PATH" "$ACB_CANDIDATE_PATH"
