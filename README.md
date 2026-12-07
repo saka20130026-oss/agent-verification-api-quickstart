@@ -1,8 +1,19 @@
 # Agent Credit Bureau: API quickstart
 
-## Order regression: stop a release if an option disappears
+## Checkout regression check: same total, missing option
 
-[Try the free, keyless one-command CI example](order-check/README.md). It compares two synthetic KRW orders and blocks deployment on a mismatch or an unavailable check. [Standalone MCP package](https://github.com/saka20130026-oss/agent-verification-api-quickstart/releases/tag/acb-order-check-v0.1.0).
+Both sample orders charge **₩16,000**. The new version silently drops the keyboard layout. A totals-only check misses it; ACB compares the order lines and returns `HOLD` with `OPTION_MISSING`.
+
+**Try the synthetic example** (no signup, API key, or payment):
+
+```sh
+curl -fsS --max-time 25 'https://agent-credit-bureau-v3.onrender.com/v1/verify-order' -H 'Content-Type: application/json' --data '{"baseline_order":{"currency":"KRW","items":[{"line_id":"line-1","sku":"keyboard","quantity":1,"unit_price":18000,"discount_amount":2000,"options":{"layout":"KR"}}],"total_amount":16000},"candidate_order":{"currency":"KRW","items":[{"line_id":"line-1","sku":"keyboard","quantity":1,"unit_price":18000,"discount_amount":2000,"options":{}}],"total_amount":16000}}'
+```
+
+- **For a coding agent:** “Before releasing this shopping agent, compare a trusted baseline order and the candidate order. Check discounts, quantities, options and final total. Report concrete differences; don't approve the release if the comparison is unavailable.” Use synthetic or redacted orders only.
+- **Run it on every release:** [CI example and sample JSON](order-check/README.md) · [Standalone MCP: `verify_order_regression`](https://github.com/saka20130026-oss/agent-verification-api-quickstart/releases/tag/acb-order-check-v0.1.0) · [Browser demo](https://agent-credit-bureau-v3.onrender.com/verify-demo/).
+
+The checker compares two snapshots; it does not place orders, approve payments, or verify that the baseline itself is correct.
 
 ## First signed lookup: one command, no key
 
