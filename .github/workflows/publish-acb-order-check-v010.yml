@@ -1,0 +1,118 @@
+name: Publish standalone ACB Order Check 0.1.0
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-acb-order-check-v010.yml]
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'saka20130026-oss/agent-verification-api-quickstart'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+      - name: Build and test one-tool bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir acb-order-check && cd acb-order-check
+          curl --proto '=https' -fsSL --max-time 40 'https://github.com/saka20130026-oss/agent-verification-api-quickstart/releases/download/acb-mcp-v0.2.0/acb-benchmark-mcp.mcpb' -o old.mcpb
+          printf '%s  %s\n' '9d7aeca50f5970c73248c22f8630014cc69749f75377ff9488b3b98dbc05f6e7' old.mcpb | sha256sum -c -
+          cat > build.py <<'PY'
+          import json, zipfile, hashlib
+          from pathlib import Path
+          with zipfile.ZipFile('old.mcpb') as z:
+              files={name:z.read(name) for name in z.namelist() if not name.endswith('/')}
+          m=json.loads(files['manifest.json'])
+          m.update(name='acb-order-check-mcp',display_name='ACB Order Check',version='0.1.0',
+              description='Compare two KRW order snapshots. Detect missing discounts, quantities and options before a release.',
+              keywords=['order-validation','checkout','discounts','regression-testing'])
+          m['server']['mcp_config']['args']=['run','--frozen','--directory','${__dirname}','python','-m','acb_benchmark_mcp.server']
+          files['manifest.json']=json.dumps(m,indent=2).encode()
+          path='src/acb_benchmark_mcp/server.py'
+          old=files[path].decode()
+          start=old.index('@server.tool(annotations=_READ_ONLY, structured_output=True)\ndef verify_order_regression(')
+          files[path]=('''from typing import Any
+          from mcp.server.fastmcp import FastMCP
+          from mcp.types import ToolAnnotations
+          from .order_regression import compare_order
+          
+          server=FastMCP("ACB Order Check", instructions="Check synthetic or redacted KRW order snapshots against an independent baseline. Read-only comparison; no transaction, payment, reputation score or guarantee.")
+          _READ_ONLY=ToolAnnotations(readOnlyHint=True,destructiveHint=False,idempotentHint=True,openWorldHint=True)
+          
+          '''+old[start:]).encode()
+          path='src/acb_benchmark_mcp/order_regression.py'
+          p=files[path].decode()
+          a=p.index('def _origin()')
+          b=p.index('def compare_order(')
+          p=p[:a]+p[b:]
+          p=p.replace('_origin() + "/v1/verify-order"','_DEFAULT_ORIGIN + "/v1/verify-order"').replace('acb-benchmark-mcp/0.2','ACB-Order-Check-MCP/0.1.0')
+          for line in ("import os\n","import re\n","from urllib.parse import urlsplit\n"):
+              p=p.replace(line,"")
+          p='\n'.join(x for x in p.split('\n') if not x.startswith(('_LOOPBACK =','_HOST =')))
+          files[path]=p.encode()
+          files['README.md']=b"""# ACB Order Check (MCP)
+          Compare an independently maintained baseline order with a candidate checkout snapshot.
+          Free, keyless, KRW only, one tool: verify_order_regression. No checkout execution or payment.
+          Install the MCPB on a supporting host with uv and Python 3.10+.
+          For a stdio client, unzip it, then configure the command:
+          uv run --frozen --directory /absolute/path/to/unpacked-bundle python -m acb_benchmark_mcp.server
+          The tool sends supplied orders over HTTPS to the fixed ACB API. Use only synthetic or redacted inputs.
+          This is not certification and PASS does not authorize a purchase.
+          """
+          out=Path('acb-order-check-mcp.mcpb')
+          with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED) as z:
+              for name,s in sorted(files.items()):
+                  z.writestr(zipfile.ZipInfo(name,(2026,12,7,0,0,0)),s,compress_type=zipfile.ZIP_DEFLATED)
+          with zipfile.ZipFile(out) as z: z.extractall('order-bundle')
+          reg={'$schema':'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json','name':'io.github.saka20130026-oss/acb-order-check-mcp','title':'ACB Order Check','version':'0.1.0',
+          'description':'Free KRW order regression check: compare baseline and candidate to detect missing discounts or options.',
+          'repository':{'url':m['repository']['url'],'source':'github'},'packages':[{'registryType':'mcpb','identifier':m['repository']['url']+'/releases/download/acb-order-check-v0.1.0/'+out.name,'fileSha256':hashlib.sha256(out.read_bytes()).hexdigest(),'transport':{'type':'stdio'}}]}
+          Path('server.json').write_text(json.dumps(reg,indent=2)+'\n')
+          PY
+          python3 build.py
+          python3 -m venv uv-bootstrap
+          uv-bootstrap/bin/pip --disable-pip-version-check -q install 'uv>=0.9,<1'
+          uv-bootstrap/bin/uv sync --frozen --no-dev --directory order-bundle
+          order-bundle/.venv/bin/python - <<'PY'
+          from acb_benchmark_mcp import server
+          assert list(server.server._tool_manager._tools)==['verify_order_regression']
+          server.compare_order=lambda *args: {"status":"HOLD","diff_reasons":[{"code":"OPTION_MISSING"}],"summary":{}}
+          assert server.verify_order_regression({}, {})["status"]=="HOLD"
+          PY
+          dist=https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21
+          bundle=mcp-publisher_linux_amd64.tar.gz
+          curl --proto '=https' -fsSL --max-time 40 "$dist/$bundle" -o "$bundle"
+          curl --proto '=https' -fsSL --max-time 40 "$dist/$bundle.sigstore.json" -o "$bundle.sigstore.json"
+          cosign verify-blob --bundle "$bundle.sigstore.json" --certificate-identity https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/v1.8.21 --certificate-oidc-issuer https://token.actions.githubusercontent.com "$bundle"
+          tar -xzf "$bundle" mcp-publisher
+          ./mcp-publisher validate server.json
+      - name: Publish separate release and registry entry
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/acb-order-check"
+          gh release create acb-order-check-v0.1.0 acb-order-check-mcp.mcpb server.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title 'ACB Order Check MCP 0.1.0' --notes 'Standalone, free KRW order regression tool. Only compare synthetic or redacted input. Requires uv. No purchases or billing. Existing benchmark MCP is unchanged.'
+          sha256sum acb-order-check-mcp.mcpb
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
+          python3 - <<'PY'
+          import json, urllib.request, time
+          expected=json.load(open("server.json"))
+          for i in range(6):
+              with urllib.request.urlopen("https://registry.modelcontextprotocol.io/v0.1/servers?search=acb-order-check-mcp&version=latest",timeout=15) as r:
+                  out=json.load(r)
+              v=[x for x in out["servers"] if x["server"]["name"]==expected["name"] and x["server"]["version"]==expected["version"] and x["server"]["packages"][0]["fileSha256"]==expected["packages"][0]["fileSha256"] and x["_meta"]["io.modelcontextprotocol.registry/official"]["status"]=="active"]
+              if v:
+                  print("REGISTRY_VERIFIED: "+v[0]["server"]["name"]+" "+v[0]["server"]["version"])
+                  break
+              time.sleep(4)
+          else:
+              raise SystemExit("Registry entry not verified yet")
+          PY
